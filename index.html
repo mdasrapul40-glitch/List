@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance - Optimized</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Hind+Siliguri:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-hover: #3f37c9;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #2b2d42;
+            --text-light: #8d99ae;
+            --danger: #ef233c;
+            --success: #2b9348;
+            --border: #edf2f4;
+            --nav-bg: #ffffff;
+        }
+
+        body.theme-dark { --bg: #121212; --card-bg: #1e1e1e; --text: #f8f9fa; --border: #333; --text-light: #aaa; --nav-bg: #1e1e1e; }
+        body.theme-blue { --primary: #0077b6; }
+        body.theme-green { --primary: #2d6a4f; }
+        body.theme-purple { --primary: #7209b7; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: background 0.3s; }
+
+        body { font-family: 'Poppins', 'Hind Siliguri', sans-serif; background-color: var(--bg); color: var(--text); padding-bottom: 80px; }
+        .container { max-width: 500px; margin: 0 auto; padding: 20px; min-height: 100vh; }
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .login-card { background: var(--card-bg); padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-top: 50px; text-align: center; }
+        input, select, textarea { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--text); font-size: 14px; }
+        .btn-primary { background: var(--primary); color: white; padding: 14px; width: 100%; border-radius: 10px; font-weight: 600; cursor: pointer; border: none; margin-top: 10px; }
+        .btn-whatsapp { background: #25D366; color: white; padding: 14px; width: 100%; border-radius: 10px; font-weight: 600; cursor: pointer; border: none; margin-top: 10px; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .subtitle { color: var(--text-light); font-size: 0.9rem; margin-top: -15px; margin-bottom: 20px; }
+
+        .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .dash-btn { background: var(--card-bg); padding: 20px; border-radius: 15px; text-align: center; border: 1px solid var(--border); cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .dash-btn i { font-size: 1.8rem; color: var(--primary); margin-bottom: 10px; }
+        .dash-btn span { display: block; font-weight: 600; font-size: 0.9rem; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 500px; background: var(--nav-bg); display: flex; justify-content: space-around; padding: 12px 0; box-shadow: 0 -2px 15px rgba(0,0,0,0.08); border-top: 1px solid var(--border); z-index: 1000; }
+        .nav-item { text-align: center; color: var(--text-light); cursor: pointer; flex: 1; }
+        .nav-item i { font-size: 1.3rem; display: block; }
+
+        .class-card { background: var(--card-bg); padding: 15px; margin-bottom: 10px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); cursor: pointer; }
+        .student-card { background: var(--card-bg); padding: 15px; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        
+        .rank-tag { background: #ffd700; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; margin-left: 5px; }
+        .hidden { display: none; }
+        .badge { background: var(--primary); color: white; padding: 2px 8px; border-radius: 5px; font-size: 0.7rem; }
+        .info-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .status-absent { color: var(--danger); font-weight: 600; }
+        .status-present { color: var(--success); font-weight: 600; }
+
+        /* Dropdown Menu Style */
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content { display: none; position: absolute; right: 0; background-color: var(--card-bg); min-width: 120px; box-shadow: 0px 8px 16px rgba(0,0,0,0.1); border-radius: 10px; z-index: 10; border: 1px solid var(--border); }
+        .dropdown-content div { padding: 12px; cursor: pointer; font-size: 0.9rem; text-align: left; color: var(--text); }
+        .dropdown-content div:hover { background-color: var(--bg); }
+        .show { display: block; }
+        .btn-report { font-size: 0.7rem; background: var(--primary); color: white; padding: 4px 8px; border-radius: 5px; border: none; cursor: pointer; }
+    </style>
+</head>
+<body class="theme-light">
+
+    <div class="container">
+        <section id="page-login" class="page">
+            <div class="login-card">
+                <h1 style="font-size: 2.5rem;">🔒</h1>
+                <h2>Security Check</h2>
+                <div style="margin-top: 20px;">
+                    <input type="text" id="login-user" placeholder="Username (maksud)">
+                    <input type="password" id="login-pass" placeholder="Password">
+                    <button class="btn-primary" onclick="handleLogin()">LOGIN</button>
+                    <p id="login-error" style="color: var(--danger); font-size: 0.8rem; margin-top: 10px; display: none;">Invalid credentials</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-home" class="page">
+            <div class="header">
+                <h1>🎓 Smart Attendance</h1>
+                <i class="fa-solid fa-star" style="color: #ffd700;"></i>
+            </div>
+            <p class="subtitle">Manage Students Easily</p>
+            
+            <div class="dash-grid">
+                <div class="dash-btn" onclick="openAddPage()">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>Add Student</span>
+                </div>
+                <div class="dash-btn" onclick="goToClassSelect()">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Student List</span>
+                </div>
+                <div class="dash-btn" onclick="showPage('page-settings')">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Settings</span>
+                </div>
+                <div class="dash-btn" onclick="openTopStudents()">
+                    <i class="fa-solid fa-ranking-star" style="color: #ffd700;"></i>
+                    <span>Top Students</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-class-select" class="page">
+            <div class="header"><i class="fa-solid fa-arrow-left" onclick="showPage('page-home')"></i><h2>Select Class</h2></div>
+            <div id="class-list-container">
+                <script>
+                    for(let i=6; i<=10; i++) {
+                        document.write(`<div class="class-card" onclick="goToBatchSelect('${i}')"><span>Class ${i}</span> <i class="fa-solid fa-chevron-right"></i></div>`);
+                    }
+                </script>
+            </div>
+        </section>
+
+        <section id="page-batch-select" class="page">
+            <div class="header"><i class="fa-solid fa-arrow-left" onclick="showPage('page-class-select')"></i><h2 id="bat-title">Select Batch</h2></div>
+            <div class="class-card" onclick="openClassList('Batch-A')"><span>Batch-A</span> <i class="fa-solid fa-chevron-right"></i></div>
+            <div class="class-card" onclick="openClassList('Batch-B')"><span>Batch-B</span> <i class="fa-solid fa-chevron-right"></i></div>
+            <div class="class-card" onclick="openClassList('Batch-C')"><span>Batch-C</span> <i class="fa-solid fa-chevron-right"></i></div>
+        </section>
+
+        <section id="page-list" class="page">
+            <div class="header"><i class="fa-solid fa-arrow-left" onclick="showPage('page-batch-select')"></i><h2 id="list-title">Students</h2></div>
+            <input type="text" id="search-input" placeholder="Search students..." onkeyup="filterStudents('student-list-container')">
+            <div id="student-list-container" style="margin-top: 15px;"></div>
+        </section>
+
+        <section id="page-top-students" class="page">
+            <div class="header"><i class="fa-solid fa-arrow-left" onclick="showPage('page-home')"></i><h2>🏆 Top Regulars</h2></div>
+            <input type="text" id="search-top" placeholder="Search names..." onkeyup="filterStudents('top-list-container')">
+            <div id="top-list-container" style="margin-top: 15px;"></div>
+        </section>
+
+        <section id="page-profile" class="page">
+            <div class="header">
+                <i class="fa-solid fa-arrow-left" onclick="closeProfile()"></i>
+                <h2>Profile</h2>
+                <div class="dropdown">
+                    <i class="fa-solid fa-ellipsis-vertical" onclick="toggleDropMenu()" style="cursor: pointer; padding: 5px;"></i>
+                    <div id="prof-dropdown" class="dropdown-content">
+                        <div onclick="editStudent()"><i class="fa-solid fa-pen-to-square"></i> Edit</div>
+                        <div onclick="deleteStudent()" style="color: var(--danger);"><i class="fa-solid fa-trash"></i> Delete</div>
+                    </div>
+                </div>
+            </div>
+            <div class="profile-header" style="text-align: center; margin-bottom: 20px;">
+                <div id="prof-avatar" style="width: 80px; height: 80px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 10px;">?</div>
+                <h2 id="prof-name">Name</h2>
+                <span class="badge" id="prof-roll">Roll: 00</span>
+            </div>
+            <div style="background: var(--card-bg); padding: 15px; border-radius: 15px; border: 1px solid var(--border);">
+                <div class="info-row"><span>Class</span><span id="prof-class"></span></div>
+                <div class="info-row"><span>Section</span><span id="prof-section" style="font-weight: 600;"></span></div>
+                <div class="info-row"><span>Batch</span><span id="prof-batch"></span></div>
+                <div class="info-row"><span>Presents</span><span id="prof-count" class="status-present">0</span></div>
+                <div class="info-row"><span>Absents</span><span id="prof-absent-count" class="status-absent">0</span></div>
+                <div class="info-row"><span>Phone</span><span id="prof-phone"></span></div>
+            </div>
+
+            <div style="margin-top: 20px; background: var(--card-bg); padding: 15px; border-radius: 15px; border: 1px solid var(--border);">
+                <h4>Attendance</h4>
+                <div style="display: flex; gap: 10px;">
+                    <input type="date" id="att-date">
+                    <input type="time" id="att-time">
+                </div>
+                <select id="att-status">
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                </select>
+                <button class="btn-primary" onclick="processAttendance(false)">SAVE ATTENDANCE</button>
+                <button class="btn-whatsapp" onclick="processAttendance(true)"><i class="fa-brands fa-whatsapp"></i> SAVE & SEND</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+                <h4>History</h4>
+                <button class="btn-report" onclick="downloadReport()">Download Report (15d)</button>
+            </div>
+            <div id="att-history" style="margin-top: 10px;"></div>
+        </section>
+
+        <section id="page-add-student" class="page">
+            <div class="header"><i class="fa-solid fa-arrow-left" onclick="showPage('page-home')"></i><h2 id="form-title">Add Student</h2></div>
+            <form id="add-student-form">
+                <input type="hidden" id="edit-id">
+                <input type="text" id="s-name" placeholder="Full Name" required>
+                <input type="number" id="s-roll" placeholder="Roll Number" required>
+                <select id="s-class"><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option></select>
+                <select id="s-section"><option value="Section-A">Section-A</option><option value="Section-B">Section-B</option><option value="Section-C">Section-C</option></select>
+                <select id="s-batch"><option value="Batch-A">Batch-A</option><option value="Batch-B">Batch-B</option><option value="Batch-C">Batch-C</option></select>
+                <input type="tel" id="s-phone" placeholder="Phone Number" required>
+                <textarea id="s-address" placeholder="Address" required></textarea>
+                <button type="submit" class="btn-primary" id="btn-save-text">SAVE STUDENT</button>
+            </form>
+        </section>
+
+        <section id="page-settings" class="page">
+            <div class="header"><h1>Settings</h1></div>
+            <label>Teacher Name</label><input type="text" id="cfg-teacher" onchange="saveConfig()">
+            <label>Theme</label>
+            <select id="cfg-theme" onchange="changeTheme(this.value)"><option value="light">Light</option><option value="dark">Dark</option><option value="blue">Blue</option><option value="green">Green</option><option value="purple">Purple</option></select>
+            <button class="btn-primary" style="background: #555; margin-top: 10px;" onclick="logout()">LOGOUT</button>
+            <button class="btn-primary" style="background: var(--danger); margin-top: 30px;" onclick="clearData()">WIPE ALL DATA</button>
+        </section>
+
+        <nav class="bottom-nav" id="main-nav">
+            <div class="nav-item" onclick="showPage('page-home')"><i class="fa-solid fa-house"></i></div>
+            <div class="nav-item" onclick="goToClassSelect()"><i class="fa-solid fa-list-ul"></i></div>
+            <div class="nav-item" onclick="showPage('page-settings')"><i class="fa-solid fa-user-gear"></i></div>
+        </nav>
+    </div>
+
+    <script>
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+        let config = JSON.parse(localStorage.getItem('config')) || { teacher: 'Maksud Mollah', theme: 'light', pass: '223344' };
+        let currentClass = "", currentBatch = "", currentId = "", originPage = "page-list";
+
+        window.onload = () => {
+            checkSession();
+            loadConfig();
+        };
+
+        // --- Session Logic ---
+        function handleLogin() {
+            if (document.getElementById('login-user').value === 'maksud' && document.getElementById('login-pass').value === config.pass) {
+                const expiry = new Date().getTime() + (5 * 60 * 60 * 1000); // 5 Hours from now
+                localStorage.setItem('session_expiry', expiry);
+                showPage('page-home');
+            } else {
+                document.getElementById('login-error').style.display = 'block';
+            }
+        }
+
+        function checkSession() {
+            const expiry = localStorage.getItem('session_expiry');
+            if (expiry && new Date().getTime() < expiry) {
+                showPage('page-home');
+            } else {
+                showPage('page-login');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('session_expiry');
+            showPage('page-login');
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            const nav = document.getElementById('main-nav');
+            if (id === 'page-login') nav.classList.add('hidden'); else nav.classList.remove('hidden');
+            // Hide dropdown if open
+            document.getElementById('prof-dropdown').classList.remove('show');
+        }
+
+        function goToClassSelect() { showPage('page-class-select'); }
+        function goToBatchSelect(cls) { currentClass = cls; document.getElementById('bat-title').innerText = `Class ${cls} Batches`; showPage('page-batch-select'); }
+
+        function openClassList(batch) { 
+            currentBatch = batch; 
+            document.getElementById('list-title').innerText = `Class ${currentClass} (${batch})`;
+            originPage = "page-list";
+            renderStudentList('student-list-container', students.filter(s => s.class === currentClass && s.batch === currentBatch)); 
+            showPage('page-list'); 
+        }
+
+        function openTopStudents() {
+            originPage = "page-top-students";
+            let sorted = [...students].sort((a,b) => getAttCount(b.id, 'Present') - getAttCount(a.id, 'Present'));
+            renderStudentList('top-list-container', sorted);
+            showPage('page-top-students');
+        }
+
+        function getAttCount(id, status) { 
+            return (JSON.parse(localStorage.getItem(`att_${id}`)) || []).filter(x => x.status === status).length; 
+        }
+
+        function renderStudentList(containerId, list) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = list.length ? "" : "<p style='text-align:center; padding:20px;'>No students found.</p>";
+            list.forEach(s => {
+                let count = getAttCount(s.id, 'Present');
+                const div = document.createElement('div');
+                div.className = 'student-card';
+                div.onclick = () => openProfile(s.id);
+                div.innerHTML = `<div><strong>${s.name}</strong> ${count > 5 ? '<span class="rank-tag">Regular</span>' : ''}<br><small>Roll: ${s.roll} | Presents: ${count}</small></div><i class="fa-solid fa-chevron-right"></i>`;
+                container.appendChild(div);
+            });
+        }
+
+        function filterStudents(containerId) {
+            const q = event.target.value.toLowerCase();
+            document.getElementById(containerId).querySelectorAll('.student-card').forEach(card => {
+                card.style.display = card.innerText.toLowerCase().includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        // --- Profile Dropdown & Actions ---
+        function toggleDropMenu() {
+            document.getElementById('prof-dropdown').classList.toggle('show');
+        }
+
+        function openProfile(id) {
+            const s = students.find(x => x.id === id);
+            currentId = id;
+            document.getElementById('prof-name').innerText = s.name;
+            document.getElementById('prof-avatar').innerText = s.name.charAt(0);
+            document.getElementById('prof-roll').innerText = "Roll: " + s.roll;
+            document.getElementById('prof-class').innerText = "Class " + s.class;
+            document.getElementById('prof-section').innerText = s.section || 'N/A';
+            document.getElementById('prof-batch').innerText = s.batch;
+            document.getElementById('prof-count').innerText = getAttCount(id, 'Present');
+            document.getElementById('prof-absent-count').innerText = getAttCount(id, 'Absent');
+            document.getElementById('prof-phone').innerText = s.phone;
+            
+            const now = new Date();
+            document.getElementById('att-date').valueAsDate = now;
+            document.getElementById('att-time').value = now.getHours().toString().padStart(2,'0') + ":" + now.getMinutes().toString().padStart(2,'0');
+            renderAttendanceHistory();
+            showPage('page-profile');
+        }
+
+        function editStudent() {
+            const s = students.find(x => x.id === currentId);
+            document.getElementById('edit-id').value = s.id;
+            document.getElementById('s-name').value = s.name;
+            document.getElementById('s-roll').value = s.roll;
+            document.getElementById('s-class').value = s.class;
+            document.getElementById('s-section').value = s.section;
+            document.getElementById('s-batch').value = s.batch;
+            document.getElementById('s-phone').value = s.phone;
+            document.getElementById('s-address').value = s.address || '';
+            document.getElementById('form-title').innerText = "Edit Student";
+            document.getElementById('btn-save-text').innerText = "UPDATE STUDENT";
+            showPage('page-add-student');
+        }
+
+        function deleteStudent() {
+            if(confirm("Delete this student permanently?")) {
+                students = students.filter(s => s.id !== currentId);
+                localStorage.setItem('students', JSON.stringify(students));
+                localStorage.removeItem(`att_${currentId}`);
+                showPage(originPage);
+            }
+        }
+
+        function openAddPage() {
+            document.getElementById('add-student-form').reset();
+            document.getElementById('edit-id').value = '';
+            document.getElementById('form-title').innerText = "Add Student";
+            document.getElementById('btn-save-text').innerText = "SAVE STUDENT";
+            showPage('page-add-student');
+        }
+
+        function closeProfile() { showPage(originPage); }
+
+        function processAttendance(send) {
+            const date = document.getElementById('att-date').value;
+            const time = document.getElementById('att-time').value;
+            const status = document.getElementById('att-status').value;
+            if (!date || !time) return;
+
+            let history = JSON.parse(localStorage.getItem(`att_${currentId}`)) || [];
+            history.unshift({ date, time, status, id: Date.now() });
+            localStorage.setItem(`att_${currentId}`, JSON.stringify(history));
+            openProfile(currentId);
+
+            if (send) {
+                const s = students.find(x => x.id === currentId);
+                const msg = `আসসালামু আলাইকুম। আপনার সন্তান ${s.name} আজ ${date} তারিখে ক্লাসে ${status === 'Present' ? 'উপস্থিত' : 'অনুপস্থিত'} আছে।`;
+                window.open(`https://wa.me/${s.phone}?text=${encodeURIComponent(msg)}`);
+            }
+        }
+
+        function renderAttendanceHistory() {
+            const history = JSON.parse(localStorage.getItem(`att_${currentId}`)) || [];
+            const container = document.getElementById('att-history');
+            container.innerHTML = "";
+            history.forEach((h, i) => {
+                const div = document.createElement('div');
+                div.className = 'info-row';
+                const statusClass = h.status === 'Absent' ? 'status-absent' : 'status-present';
+                div.innerHTML = `<span class="${statusClass}">${h.date} - ${h.status}</span> <i class="fa-solid fa-trash" onclick="deleteRec(${i})" style="color:var(--text-light); cursor:pointer;"></i>`;
+                container.appendChild(div);
+            });
+        }
+
+        function downloadReport() {
+            const s = students.find(x => x.id === currentId);
+            const history = JSON.parse(localStorage.getItem(`att_${currentId}`)) || [];
+            const today = new Date();
+            const fifteenDaysAgo = new Date(today.setDate(today.getDate() - 15));
+            
+            const filtered = history.filter(h => new Date(h.date) >= fifteenDaysAgo);
+            
+            let text = `Attendance Report (Last 15 Days)\n`;
+            text += `Student: ${s.name}\nRoll: ${s.roll}\nClass: ${s.class}\n`;
+            text += `----------------------------------\n`;
+            if(filtered.length === 0) {
+                text += "No records found in the last 15 days.";
+            } else {
+                filtered.forEach(h => {
+                    text += `${h.date}: ${h.status}\n`;
+                });
+            }
+            
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${s.name}_Attendance.txt`;
+            a.click();
+        }
+
+        function deleteRec(i) {
+            let h = JSON.parse(localStorage.getItem(`att_${currentId}`));
+            h.splice(i, 1);
+            localStorage.setItem(`att_${currentId}`, JSON.stringify(h));
+            renderAttendanceHistory();
+            document.getElementById('prof-count').innerText = getAttCount(currentId, 'Present');
+            document.getElementById('prof-absent-count').innerText = getAttCount(currentId, 'Absent');
+        }
+
+        document.getElementById('add-student-form').onsubmit = (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('edit-id').value;
+            const studentData = {
+                id: editId || Date.now().toString(),
+                name: document.getElementById('s-name').value,
+                roll: document.getElementById('s-roll').value,
+                class: document.getElementById('s-class').value,
+                section: document.getElementById('s-section').value,
+                batch: document.getElementById('s-batch').value,
+                phone: document.getElementById('s-phone').value,
+                address: document.getElementById('s-address').value
+            };
+
+            if (editId) {
+                const index = students.findIndex(s => s.id === editId);
+                students[index] = studentData;
+            } else {
+                students.push(studentData);
+            }
+
+            localStorage.setItem('students', JSON.stringify(students));
+            alert("Success!");
+            showPage('page-home');
+        };
+
+        function loadConfig() { document.getElementById('cfg-teacher').value = config.teacher; changeTheme(config.theme); }
+        function saveConfig() { config.teacher = document.getElementById('cfg-teacher').value; localStorage.setItem('config', JSON.stringify(config)); }
+        function changeTheme(t) { document.body.className = (t === 'light' ? 'theme-light' : `theme-${t}`); config.theme = t; localStorage.setItem('config', JSON.stringify(config)); }
+        function clearData() { if (confirm("Erase all?")) { localStorage.clear(); location.reload(); } }
+    </script>
+</body>
+</html>
